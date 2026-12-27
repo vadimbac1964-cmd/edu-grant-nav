@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Навігатор грантів для закладів освіти</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">ГН</div>
+        <div>
+          <h1 class="brand-title">Навігатор грантів для закладів освіти</h1>
+          <p class="brand-subtitle">Пошук актуальних конкурсів для ЗДО, ЗЗСО, ПТО та фахової передвищої освіти</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Основна навігація">
+        <button class="nav-btn active" data-screen="catalog">
+          <span class="nav-label">Стрічка грантів</span>
+          <span class="nav-badge" id="nav-count-badge">0</span>
+        </button>
+        <button class="nav-btn" data-screen="detail" id="nav-detail-btn" disabled>
+          <span class="nav-label">Картка конкурсу</span>
+        </button>
+        <button class="nav-btn" data-screen="matrix">
+          <span class="nav-label">Профіль закладу</span>
+        </button>
+        <button class="nav-btn" data-screen="gap">
+          <span class="nav-label">Аналіз «Що підтягнути»</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SCREEN 1: LIVE FEED -->
+    <section id="screen-catalog" class="screen active" aria-labelledby="catalog-heading">
+      <div class="screen-head">
+        <div>
+          <h2 id="catalog-heading">Актуальні грантові конкурси</h2>
+          <p class="feed-meta" id="feed-meta">Завантаження бази конкурсів...</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-secondary" id="btn-export-profile" title="Зберегти профіль і додані конкурси у JSON">Експорт бекапу</button>
+          <label class="btn btn-secondary file-label" title="Імпортувати раніше збережений JSON">
+            Імпорт бекапу
+            <input type="file" id="input-import-profile" accept="application/json,.json" hidden />
+          </label>
+          <button class="btn btn-primary" id="btn-open-import">+ Додати конкурс вручну</button>
+        </div>
+      </div>
+
+      <!-- Compact active profile bar -->
+      <div class="profile-strip" id="catalog-profile-strip"></div>
+
+      <!-- Filters panel -->
+      <div class="filters-card">
+        <div class="filters-row">
+          <div class="field search-field">
+            <label for="filter-search">Пошук за назвою, донором або ключовим словом</label>
+            <input type="search" id="filter-search" placeholder="Наприклад: укриття, Erasmus+, майстерні, інклюзія..." />
+          </div>
+
+          <div class="field">
+            <label for="filter-ngo">Вимога ГО / НГО</label>
+            <select id="filter-ngo">
+              <option value="all">Будь-яка</option>
+              <option value="не вимагається">Не вимагається</option>
+              <option value="бажано">Бажано</option>
+              <option value="обов’язково">Обов’язково</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-cofin">Співфінансування</label>
+            <select id="filter-cofin">
+              <option value="all">Будь-яке</option>
+              <option value="ні">Не вимагається</option>
+              <option value="бажано">Бажано</option>
+              <option value="обов’язково">Обов’язково</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-sort">Сортування</label>
+            <select id="filter-sort">
+              <option value="compat">За сумісністю з профілем</option>
+              <option value="deadline">За найближчим дедлайном</option>
+              <option value="title">За алфавітом</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filters-row chips-row">
+          <div class="chip-group">
+            <span class="chip-group-label">Заклад:</span>
+            <label class="chip-toggle"><input type="checkbox" name="filter-inst" value="ЗДО" /><span>ЗДО</span></label>
+            <label class="chip-toggle"><input type="checkbox" name="filter-inst" value="ЗЗСО" /><span>ЗЗСО</span></label>
+            <label class="chip-toggle"><input type="checkbox" name="filter-inst" value="ПТО" /><span>ПТО</span></label>
+            <label class="chip-toggle"><input type="checkbox" name="filter-inst" value="Фахова передвища" /><span>Фахова передвища</span></label>
+          </div>
+
+          <div class="chip-group">
+            <span class="chip-group-label">Формат:</span>
+            <label class="chip-toggle"><input type="checkbox" name="filter-format" value="м’який" /><span>М’який</span></label>
+            <label class="chip-toggle"><input type="checkbox" name="filter-format" value="жорсткий" /><span>Жорсткий</span></label>
+            <label class="chip-toggle"><input type="checkbox" name="filter-format" value="змішаний" /><span>Змішаний</span></label>
+          </div>
+        </div>
+
+        <div class="filters-footer">
+          <label class="switch-label">
+            <input type="checkbox" id="toggle-hide-higher-ed" checked />
+            <span>Приховувати університетські НДР та комерційні пропозиції</span>
+          </label>
+          <div class="filters-meta">
+            <span id="catalog-summary" class="muted">Знайдено: 0</span>
+            <button class="btn-link" id="btn-reset-filters">Скинути фільтри</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cards grid -->
+      <div id="catalog-grid" class="grants-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- SCREEN 2: GRANT DETAIL -->
+    <section id="screen-detail" class="screen" aria-labelledby="detail-title">
+      <div class="back-row">
+        <button class="btn-link" id="btn-back-catalog">← Повернутися до стрічки</button>
+      </div>
+      <div id="grant-detail-container" class="detail-card"></div>
+    </section>
+
+    <!-- SCREEN 3: COMPACT INSTITUTION PROFILE -->
+    <section id="screen-matrix" class="screen" aria-labelledby="matrix-heading">
+      <div class="screen-head">
+        <div>
+          <h2 id="matrix-heading">Профіль закладу (Матриця готовності)</h2>
+          <p class="muted">Задайте параметри один раз — уся стрічка конкурсів одразу маркується та сортується за сумісністю. Дані зберігаються лише у вашому браузері.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-secondary" id="btn-clear-matrix">Скинути профіль</button>
+          <button class="btn btn-primary" id="btn-go-catalog">До стрічки грантів →</button>
+        </div>
+      </div>
+
+      <form id="matrix-form" class="matrix-card" novalidate>
+        <table class="matrix-table">
+          <tbody>
+            <tr>
+              <td class="matrix-label">
+                <label for="m-inst-type">Тип закладу</label>
+                <span class="matrix-hint">Базовий критерій відбору конкурсів.</span>
+              </td>
+              <td class="matrix-control">
+                <select id="m-inst-type" name="instType">
+                  <option value="ЗДО">ЗДО (дошкільна освіта)</option>
+                  <option value="ЗЗСО" selected>ЗЗСО (загальна середня освіта)</option>
+                  <option value="ПТО">ПТО (професійно-технічна освіта)</option>
+                  <option value="Фахова передвища">Фахова передвища освіта</option>
+                </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label for="m-project-type">Бажаний формат проєкту</label>
+                <span class="matrix-hint">Звіряється з форматом конкурсу (змішаний сумісний з усіма).</span>
+              </td>
+              <td class="matrix-control">
+                <select id="m-project-type" name="projectType">
+                  <option value="м’який">М’який (навчання, програми, заходи, методика)</option>
+                  <option value="жорсткий">Жорсткий (обладнання, ремонт, укриття, інфраструктура)</option>
+                  <option value="змішаний" selected>Змішаний (поєднання обох компонентів)</option>
+                </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label for="m-ngo">Партнерство з НГО / ГО</label>
+                <span class="matrix-hint">Ключова вимога для багатьох національних і міжнародних грантів.</span>
+              </td>
+              <td class="matrix-control">
+                <select id="m-ngo" name="ngoPartner">
+                  <option value="є готовий партнер">Є готовий партнер (ГО / БО / НГО)</option>
+                  <option value="можемо залучити" selected>Можемо залучити (є контакти)</option>
+                  <option value="не потрібно / не плануємо">Не потрібно / не плануємо</option>
+                </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label for="m-cofin">Співфінансування / власний внесок</label>
+                <span class="matrix-hint">Перевірка фінансового порогу конкурсу.</span>
+              </td>
+              <td class="matrix-control">
+                <select id="m-cofin" name="cofinancing">
+                  <option value="так">Так (фінансовий або ресурсний внесок є)</option>
+                  <option value="частково" selected>Частково (негрошовий внесок / за підтримки громади)</option>
+                  <option value="ні">Ні (потрібне 100% фінансування)</option>
+                </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label>Інфраструктура / безпека / документація</label>
+                <span class="matrix-hint">Критично для «жорстких» і змішаних конкурсів.</span>
+              </td>
+              <td class="matrix-control">
+                <div class="checkbox-grid">
+                  <label class="cb-item"><input type="checkbox" name="infra" value="укриття" /><span>Облаштоване укриття</span></label>
+                  <label class="cb-item"><input type="checkbox" name="infra" value="доступність" /><span>Архітектурна доступність</span></label>
+                  <label class="cb-item"><input type="checkbox" name="infra" value="техніка" /><span>Базова техніка та інтернет</span></label>
+                  <label class="cb-item"><input type="checkbox" name="infra" value="документація" /><span>Дозвільна / техдокументація</span></label>
+                </div>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label for="m-translation">Канал перекладу та вичитки</label>
+                <span class="matrix-hint">Готовність подавати англомовні форми.</span>
+              </td>
+              <td class="matrix-control">
+                <select id="m-translation" name="translation">
+                  <option value="так">Так (є перекладач або вичитка)</option>
+                  <option value="ні">Ні (поки не налаштовано)</option>
+                </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label for="m-experience">Досвід грантів / звітності</label>
+                <span class="matrix-hint">Шкала 0–3 для оцінки адміністративної спроможності.</span>
+              </td>
+              <td class="matrix-control">
+                <select id="m-experience" name="experience">
+                  <option value="0">0 — Без попереднього досвіду грантів</option>
+                  <option value="1">1 — Локальні ініціативи / мінігранти</option>
+                  <option value="2" selected>2 — Середній досвід (реалізовані проєкти та звіти)</option>
+                  <option value="3">3 — Високий досвід (фінансова та наративна звітність)</option>
+                </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label for="m-duration">Орієнтовний термін реалізації</label>
+                <span class="matrix-hint">Порівнюється з типовим циклом конкурсу (підказка, не блокер).</span>
+              </td>
+              <td class="matrix-control">
+                <select id="m-duration" name="duration">
+                  <option value="до 3 міс">До 3 місяців</option>
+                  <option value="3–6 міс">3–6 місяців</option>
+                  <option value="6–12 міс" selected>6–12 місяців</option>
+                  <option value="12–24 міс">12–24 місяці</option>
+                  <option value="не визначено">Не визначено</option>
+                </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label for="m-reach">Охоплення / контингент (знеособлено)</label>
+                <span class="matrix-hint">Орієнтовна кількість учасників проєкту.</span>
+              </td>
+              <td class="matrix-control">
+                <input type="number" id="m-reach" name="reach" min="0" step="1" placeholder="Наприклад: 200" />
+              </td>
+            </tr>
+
+            <tr>
+              <td class="matrix-label">
+                <label>Додаткові партнери</label>
+                <span class="matrix-hint">Підсилюють заявку (особливо для ПТО та інфраструктури).</span>
+              </td>
+              <td class="matrix-control">
+                <div class="checkbox-grid">
+                  <label class="cb-item"><input type="checkbox" name="otherPartners" value="громада" /><span>ОМС / територіальна громада</span></label>
+                  <label class="cb-item"><input type="checkbox" name="otherPartners" value="бізнес" /><span>Локальний бізнес / роботодавці</span></label>
+                  <label class="cb-item"><input type="checkbox" name="otherPartners" value="інший заклад" /><span>Інший заклад освіти / хаб</span></label>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </form>
+    </section>
+
+    <!-- SCREEN 4: GAP ANALYSIS -->
+    <section id="screen-gap" class="screen" aria-labelledby="gap-heading">
+      <div class="screen-head">
+        <div>
+          <h2 id="gap-heading">Аналіз «Що підтягнути»</h2>
+          <p class="muted">Чіткий чекліст відповідності вимогам обраного конкурсу за вашим профілем закладу.</p>
+        </div>
+        <div class="head-actions no-print">
+          <button class="btn btn-secondary" id="btn-export-json">Експорт JSON</button>
+          <button class="btn btn-secondary" id="btn-export-csv">Експорт CSV</button>
+          <button class="btn btn-primary" id="btn-print-gap">Друк / PDF</button>
+        </div>
+      </div>
+
+      <div class="gap-selector-bar no-print">
+        <label for="gap-grant-select">Конкурс:</label>
+        <select id="gap-grant-select"></select>
+        <button class="btn btn-secondary" id="btn-edit-matrix">Змінити профіль</button>
+      </div>
+
+      <div id="gap-results-container"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>Навігатор грантів для закладів освіти · Локальні дані зберігаються у браузері (<code>localStorage</code>).</span>
+      <span>Перед подачею заявки звіряйте актуальні умови та дедлайни на офіційних сайтах донорів.</span>
+    </div>
+  </footer>
+
+  <!-- MODAL: MANUAL IMPORT -->
+  <div id="import-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="import-modal-title">Додати конкурс вручну</h3>
+        <button class="modal-close" id="btn-close-import" aria-label="Закрити">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted mb-12">Для оголошень із закритих порталів або сторінок без RSS. Вставте текст, натисніть «Авторозбір тексту (правила)» або заповніть поля самостійно.</p>
+
+        <div class="field mb-12">
+          <label for="imp-raw-text">Текст оголошення (необов’язково)</label>
+          <textarea id="imp-raw-text" rows="3" placeholder="Вставте опис, дедлайн, посилання та вимоги конкурсу..."></textarea>
+          <div class="mt-8">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-parse-text">Авторозбір тексту (правила)</button>
+            <span id="parse-status" class="muted ml-8"></span>
+          </div>
+        </div>
+
+        <form id="import-form" class="import-grid">
+          <div class="field span-2">
+            <label for="imp-title">Назва конкурсу *</label>
+            <input type="text" id="imp-title" required placeholder="Наприклад: Грант на обладнання майстерні 2027" />
+          </div>
+          <div class="field">
+            <label for="imp-donor">Донор / джерело</label>
+            <input type="text" id="imp-donor" placeholder="Наприклад: МОН / Erasmus+ / Фонд" />
+          </div>
+          <div class="field">
+            <label for="imp-url">Посилання на першоджерело *</label>
+            <input type="url" id="imp-url" required placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label for="imp-deadline">Дедлайн</label>
+            <input type="date" id="imp-deadline" />
+          </div>
+          <div class="field">
+            <label for="imp-format">Формат проєкту</label>
+            <select id="imp-format">
+              <option value="м’який">М’який</option>
+              <option value="жорсткий">Жорсткий</option>
+              <option value="змішаний" selected>Змішаний</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="imp-ngo">Вимога до ГО / НГО</label>
+            <select id="imp-ngo">
+              <option value="не вимагається">Не вимагається</option>
+              <option value="бажано">Бажано</option>
+              <option value="обов’язково">Обов’язково</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="imp-cofin">Співфінансування</label>
+            <select id="imp-cofin">
+              <option value="ні">Не вимагається</option>
+              <option value="бажано">Бажано / додає бали</option>
+              <option value="обов’язково">Обов’язково</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="imp-duration">Орієнтовний термін</label>
+            <select id="imp-duration">
+              <option value="">Не вказано</option>
+              <option value="до 3 міс">До 3 місяців</option>
+              <option value="3–6 міс">3–6 місяців</option>
+              <option value="6–12 міс">6–12 місяців</option>
+              <option value="12–24 міс">12–24 місяці</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label>Типи закладів</label>
+            <div class="checkbox-inline">
+              <label class="cb-item"><input type="checkbox" name="imp-inst" value="ЗДО" /><span>ЗДО</span></label>
+              <label class="cb-item"><input type="checkbox" name="imp-inst" value="ЗЗСО" checked /><span>ЗЗСО</span></label>
+              <label class="cb-item"><input type="checkbox" name="imp-inst" value="ПТО" /><span>ПТО</span></label>
+              <label class="cb-item"><input type="checkbox" name="imp-inst" value="Фахова передвища" /><span>Фахова передвища</span></label>
+            </div>
+          </div>
+          <div class="field span-2">
+            <label for="imp-summary">Короткий опис та вимоги</label>
+            <textarea id="imp-summary" rows="2" placeholder="Основні напрями підтримки, очікувані результати..."></textarea>
+          </div>
+          <div class="field span-2">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="imp-lang-en" />
+              <span>Заявка подається англійською мовою</span>
+            </label>
+            <label class="checkbox-inline mt-8">
+              <input type="checkbox" id="imp-hide-higher" />
+              <span>Позначити як вища школа / НДР / комерція (приховувати за замовчуванням)</span>
+            </label>
+          </div>
+          <div class="span-2 modal-actions">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-import">Скасувати</button>
+            <button type="submit" class="btn btn-primary">Зберегти у стрічку</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
