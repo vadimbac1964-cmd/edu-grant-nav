@@ -1,0 +1,36 @@
+name: Update Grants Database
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch latest grants
+        run: node scripts/fetch-grants.mjs
+
+      - name: Commit updated grants.json if changed
+        run: |
+          if [ -n "$(git status --porcelain data/grants.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/grants.json
+            git commit -m "chore: auto-update grants database"
+            git push
+          else
+            echo "No changes in data/grants.json"
+          fi
